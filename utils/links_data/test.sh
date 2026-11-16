@@ -17,7 +17,7 @@ urls=(
   "https://daasstorage13.blob.core.windows.net/ds1/audios/keertan/dulla_ji/sc/satnamsingh/Alternate Version antar kee bidh tum hee jaanee (Puratan Kirtan) (Dulla Ji).mp3",
   "https://daasstorage13.blob.core.windows.net/ds1/audios/keertan/dulla_ji/sc/scottishsikhs/Aadh Gureae Numeh (Dulla Ji).mp3",
   "https://daasstorage13.blob.core.windows.net/ds1/audios/keertan/dulla_ji/yt/AAD WAHEGURU Bhai Gurpreet Singh Shimla Wale Shabad Gurbani-TjVv9x4tWPM.mp3",
-  "https://akj.media/Media/Keertan/Windsor/2022/010_Windsor_July2022_SatPM_RSK_BhaiTejinderpalSinghJeeDoolaVeerjee.mp3",
+  "https://keertan.akj.media/Windsor/2022/010_Windsor_July2022_SatPM_RSK_BhaiTejinderpalSinghJeeDoolaVeerjee.mp3",
   "https://daasstorage13.blob.core.windows.net/ds1/audios/keertan/dulla_ji/sangat_files/bjot/Bhai Tejinderpal Singh (Dulla Ji) - Harmandir Sahib.mp3",
 
   "https://daasstorage13.blob.core.windows.net/ds1/audios/keertan/giani_amolak_singh/yt_kirtanSewa/001 Toon Karataa Sachiaar Maiddaa Saaniee - Giani Amolak Singh Ji (kirtanSewa).mp3",
@@ -33,16 +33,16 @@ urls=(
   "https://daasstorage13.blob.core.windows.net/ds1/audios/keertan/bhai_mehar_singh/1960s (gun Keerat Nidh Moree).mp3",
   "https://daasstorage13.blob.core.windows.net/ds1/audios/keertan/dr_pritam_singh_anjaan/Jap ji Sahib - Dr Pritam Singh Anjaan-766900534.mp3",
 
-  "https://akj.media/Media/Keertan/Delhi/2009/082_Delhi_Sep2009_SunE_RSK_BhaiJeevanSinghJee.mp3",
+  "https://keertan.akj.media/Delhi/2009/082_Delhi_Sep2009_SunE_RSK_BhaiJeevanSinghJee.mp3",
   "https://sikhsoul.com/golden_khajana_files/mp3/Keertan/Bhai Jeevan Singh/Bhai Jeevan Singh - Aao Saajan Santh Meeth Piaarae.mp3",
   "https://www.ikirtan.com//_Bhai_Jeevan_Singh_Jee/1970s/Bhai_Jeevan_Singh_Jee_1970s_Vol_1.mp3",
   "https://daasstorage13.blob.core.windows.net/ds1/audios/keertan/bh_jeevan_s/aisa_keertan/Aai Peiaa Theree Sharnaiee.mp3",
 
-  "https://akj.media/Media/Keertan/FatehgarhSahib/2021/005_FatehgarhSahib_25Dec2021_SatM_DSK_BhaiGurinderSinghJeeCA.mp3",
+  "https://keertan.akj.media/FatehgarhSahib/2021/005_FatehgarhSahib_25Dec2021_SatM_DSK_BhaiGurinderSinghJeeCA.mp3",
   "https://daasstorage13.blob.core.windows.net/ds1/audios/keertan/other_tracks/bjot/Bh Gurinder S Seattle July 2017 Annual Akhand Keertan Samagam - Saturday Rainsabayee Keertan.m4a",
 
   "https://daasstorage13.blob.core.windows.net/ds1/audios/keertan/hps/sc/AKV sabh kichh tum te maagnaa vaddbhaagee paae - Bh Hps.mp3",
-  "https://akj.media/Media/Keertan/London.ON/2022/008_London_April2022_SatE_RSK_BhaiHarpreetSinghJeeToronto.mp3",
+  "https://keertan.akj.media/London.ON/2022/008_London_April2022_SatE_RSK_BhaiHarpreetSinghJeeToronto.mp3",
   "https://www.ikirtan.com/Bhai_Harpreet_Singh_Jee/Bay_Area_1999/Bay_Area_California_Rainsbaee_1999_Bhai_Harpreet_Singh.mp3",
   "https://daasstorage13.blob.core.windows.net/ds1/audios/keertan/bh_jasbir_s/aisa_keertan/Je Tegan.mp3",
 )
