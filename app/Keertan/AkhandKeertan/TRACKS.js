@@ -3285,6 +3285,7 @@ const DULLAJI_LINKS = [
     type: "other",
     links: [
       "https://audio.keerat.xyz/keertan/dulla_ji/sangat_files/bjot/Bhai Tejinderpal Singh (Dulla Ji) - Harmandir Sahib.mp3",
+      "https://audio.keerat.xyz/keertan/dulla_ji/sangat_files/DJ NJ Smg 2005 carteret.m4a",
     ],
   },
   {
