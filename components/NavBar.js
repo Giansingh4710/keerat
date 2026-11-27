@@ -127,6 +127,7 @@ export default function NavBar({ title }) {
       </LinkTag>
       <LinkTag href="/Katha/">
         <LinkTag href="/Katha/BhagatJaswantSinghJi/" />
+        <LinkTag href="/Katha/GianiParminderSinghJi/" />
         <LinkTag href="/Katha/GianiSherSinghJi/" />
         <LinkTag href="/Katha/MiscellaneousTopics" />
         <LinkTag href="/Katha/SantGianiGurbachanSinghJiSGGSKatha/" />

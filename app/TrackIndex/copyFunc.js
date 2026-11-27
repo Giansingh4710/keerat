@@ -8,12 +8,13 @@ import { ALL_OPTS as opt6 } from "../Katha/MiscellaneousTopics/TRACKS.js";
 import { ALL_OPTS as opt8 } from "../Katha/SantGianiGurbachanSinghJiSGGSKatha/TRACKS.js";
 import { ALL_OPTS as opt9 } from "../Katha/BhagatJaswantSinghJi/TRACKS.js";
 import { ALL_OPTS as opt10 } from "../Katha/SantWaryamSinghJi/TRACKS.js";
+import { ALL_OPTS as opt11 } from "../Katha/GianiParminderSinghJi/TRACKS.js";
 
 import { ALL_OPTS as opt5 } from "../Paath/TRACKS.js";
 
 
 export function getLinkToKeerat(link, timestampInSecs) {
-  const theOpts = [opt1, opt2, opt3, opt4, opt5, opt6, opt7, opt8, opt9, opt10];
+  const theOpts = [opt1, opt2, opt3, opt7, opt4, opt6, opt8, opt9, opt10, opt11, opt5];
   const theFiles = [
     "/Keertan/TimeBasedRaagKeertan",
     "/Keertan/DarbarSahibPuratanKeertanSGPC",
@@ -25,6 +26,7 @@ export function getLinkToKeerat(link, timestampInSecs) {
     "/Katha/SantGianiGurbachanSinghJiSGGSKatha",
     "/Katha/BhagatJaswantSinghJi",
     "/Katha/SantWaryamSinghJi",
+    "/Katha/GianiParminderSinghJi",
 
     "/Paath",
   ];

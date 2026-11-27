@@ -57,7 +57,7 @@ tracksJsFiles=()
 while IFS= read -r file; do tracksJsFiles+=("$file"); done < <(find "$prefix" -type f -name "TRACKS.js")
 
 
-opts=( TimeBasedRaagKeertan DarbarSahibPuratanKeertanSGPC AkhandKeertan AllKeertan GianiSherSinghJi Paath MiscellaneousTopics RimmyRadio SantGianiGurbachanSinghJiSGGSKatha BhagatJaswantSinghJi)
+opts=( TimeBasedRaagKeertan DarbarSahibPuratanKeertanSGPC AkhandKeertan AllKeertan GianiSherSinghJi GianiParminderSinghJi Paath MiscellaneousTopics RimmyRadio SantGianiGurbachanSinghJiSGGSKatha BhagatJaswantSinghJi)
 opt="DarbarSahibPuratanKeertanSGPC"
 
 for path in "${tracksJsFiles[@]}"; do
