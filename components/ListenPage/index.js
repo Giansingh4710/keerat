@@ -54,7 +54,8 @@ export default function ListenPage({ title, allTheOpts }) {
         }
       }
       const savedQueue = JSON.parse(read(`Queue: ${title}`));
-      if (Array.isArray(savedQueue)) s.setQueue(savedQueue.filter(validTrackObj));
+      // Saved indices go stale when tracks are added; re-resolve every saved track from its link.
+      if (Array.isArray(savedQueue)) s.setQueue(savedQueue.map((t) => getObjFromUrl(t?.link, allTheOpts)).filter(validTrackObj));
     } catch {}
 
     const params = new URLSearchParams(window.location.search);
@@ -76,8 +77,8 @@ export default function ListenPage({ title, allTheOpts }) {
 
     if (!fromUrl) {
       try {
-        const last = JSON.parse(read(`LastPlayed: ${title}`));
-        if (!validTrackObj(last) || !getObjFromUrl(last.link, allTheOpts).link) throw new Error('stale');
+        const last = getObjFromUrl(JSON.parse(read(`LastPlayed: ${title}`))?.link, allTheOpts);
+        if (!validTrackObj(last)) throw new Error('stale');
         s.setHistory([last]);
         s.setTimeToGoTo(getSecondsFromTimeStamp(read(`LastTime: ${title}`)));
       } catch {
