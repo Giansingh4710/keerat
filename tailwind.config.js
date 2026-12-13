@@ -23,6 +23,22 @@ module.exports = {
         third: "#1D4ED8",
         fourth: "#466995",
         five: "#7D4600",
+        ink: {
+          950: "#020b16",
+          900: "#041629",
+          800: "#001f3f",
+          700: "#0a2c50",
+          600: "#133a63",
+          500: "#466995",
+        },
+        saffron: {
+          DEFAULT: "#F58F29",
+          light: "#FFA500",
+          dark: "#7D4600",
+        },
+      },
+      fontFamily: {
+        gurmukhi: ["var(--font-gurmukhi)", "sans-serif"],
       },
     },
   },

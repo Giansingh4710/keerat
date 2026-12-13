@@ -1,371 +1,211 @@
 'use client';
 
-import NavBar from '@/components/NavBar.js';
-import TrackPlayback from './TrackPlayback.js';
-import SearchTracks from './Searching/SearchTracks.js';
-import ShabadsForTrack from './ShabadsForTrack.js';
-import IndexTrackBtnAndModal from './Modals/IndexTrackModal/index.js';
-import {useEffect, useMemo, useRef, useState} from 'react';
-import {
-  getLinkFromOldUrlDate,
-  getNameOfTrack,
-  getObjFromUrl,
-  getSecondsFromTimeStamp,
-  validTrackObj,
-  secondsToHMS,
-} from '@/utils/helper_funcs.js';
-import toast, {Toaster} from 'react-hot-toast';
-import {useModalStore, useSearchStore, useStore} from '@/utils/store.js';
-import getUrls from '@/utils/get_urls';
-import axios from 'axios';
-import {
-  ViewHistoryModal,
-  ViewTracksInQueueModal,
-  ListOfArtistsModal,
-  ListOfTypesModal,
-  ListOfTracksByType,
-} from './Modals/smallModals.js';
-import {IconButton, Modal} from '@mui/material';
+import { useEffect, useRef, useState } from 'react';
+import toast, { Toaster } from 'react-hot-toast';
+import { MdExpandMore, MdPause, MdPlayArrow, MdSkipNext } from 'react-icons/md';
+import { getLinkFromOldUrlDate, getObjFromUrl, getSecondsFromTimeStamp, secondsToHMS, validTrackObj } from '@/utils/helper_funcs.js';
+import { useStore } from '@/utils/store.js';
+import AudioEngine from '@/components/Player/AudioEngine';
+import NowPlaying from '@/components/Player/NowPlaying';
+import SidePanel from '@/components/Player/SidePanel';
+import Library from '@/components/Player/Library';
+import { CollectionHeader, CollectionRail } from '@/components/Player/CollectionNav';
+import { albumName, trackTitle, useClock, useSurat } from '@/components/Player/lib';
 
-export default function ListenPage({title, allTheOpts, changesOpts}) {
-  const prevTrack = useStore(state => state.prevTrack);
-  const nextTrack = useStore(state => state.nextTrack);
-  const setShuffle = useStore(state => state.setShuffle);
-  const setHistory = useStore(state => state.setHistory);
-  const setCheckedType = useStore(state => state.setCheckedType);
-  const setCheckedForAllArtists = useStore(state => state.setCheckedForAllArtists);
-  const history = useStore(state => state.history);
-  const hstIdx = useStore(state => state.hstIdx);
-  const setTracks = useStore(state => state.setTracks);
-  const setSearchInput = useSearchStore(state => state.setSearchInput);
-  const setTitle = useStore(state => state.setTitle);
+const read = (key) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const write = (key, value) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+};
 
-  const setTimeToGoTo = useStore(state => state.setTimeToGoTo);
-  const setIndexTracks = useStore(state => state.setIndexTracks);
-  const skipTime = useStore(state => state.skipTime);
+export default function ListenPage({ title, allTheOpts }) {
   const audioRef = useRef(null);
+  const [ready, setReady] = useState(false);
+  const [initialQuery, setInitialQuery] = useState('');
+  const track = useStore((s) => s.history[s.hstIdx]);
+  const queue = useStore((s) => s.queue);
+  const allOpts = useStore((s) => s.allOptsTracks);
+  const restored = useRef(false);
 
-  const setShowArtists = useModalStore(state => state.setShowArtists);
-  const setViewHistory = useModalStore(state => state.setViewHistory);
-  const setViewAllTracks = useModalStore(state => state.setViewAllTracks);
-
-  useMemo(() => {
-    setTitle(title);
-    setTracks(allTheOpts);
-  }, []);
-
+  // Restore session: checked artists, queue, then URL > last played > first track.
   useEffect(() => {
-    const currTrackData = history[hstIdx];
-    if (validTrackObj(currTrackData)) {
-      localStorage.setItem(`LastPlayed: ${title}`, JSON.stringify(currTrackData));
-      saveTime();
-      navigatorStuff();
-    }
-  }, [hstIdx]);
+    if (restored.current) return; // StrictMode re-runs effects; restoring twice skips a track
+    restored.current = true;
+    const s = useStore.getState();
+    s.setTitle(title);
+    s.setTracks(allTheOpts);
+    if (read('shuffle') === 'true') s.setShuffle(true);
+    useSurat.getState().load();
 
-  useEffect(() => {
-    function urlStuff() {
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.size === 0) return false;
-
-      const timeInS = getSecondsFromTimeStamp(urlParams.get('time'));
-      toast.success(`Starting From: ${secondsToHMS(timeInS)}`, {
-        duration: 5000,
-      });
-      setTimeToGoTo(timeInS);
-
-      const urlSearch = urlParams.get('search');
-      if (urlSearch) {
-        setSearchInput(urlSearch);
-        // toast.success("Search from URL");
-        return true;
-      }
-      const theUrl = urlParams.get('url');
-      const trkObj = getObjFromUrl(theUrl, allTheOpts);
-      if (validTrackObj(trkObj)) {
-        toast.success('Track Playing from URL', {duration: 3000});
-        setHistory([trkObj]);
-
-        setTimeout(() => {
-          window.history.replaceState(null, '', window.location.pathname);
-        }, 0); // Delay the URL update to ensure the track is set
-
-        return true;
-      } else {
-        // for old links that have 'artist','trackIndex'
-        const artist = urlParams.get('artist');
-        const trackIndex = urlParams.get('trackIndex');
-        const url = getLinkFromOldUrlDate(artist, trackIndex, allTheOpts);
-        const trkObj = getObjFromUrl(url, allTheOpts);
-        if (validTrackObj(trkObj)) {
-          toast('Old copied link', {duration: 3000});
-          setHistory([trkObj]);
-          return true;
+    try {
+      const checked = JSON.parse(read(`Checked: ${title}`));
+      if (checked && typeof checked === 'object') {
+        for (const artist in allTheOpts) {
+          if (!Array.isArray(checked[artist])) continue;
+          allTheOpts[artist].forEach((album, idx) => s.setCheckedType(artist, idx, checked[artist].includes(album.type)));
         }
       }
-      // toast.error(`${theUrl}: Not from this page`, { duration: 10000 })
-      return false;
-    }
+      const savedQueue = JSON.parse(read(`Queue: ${title}`));
+      if (Array.isArray(savedQueue)) s.setQueue(savedQueue.filter(validTrackObj));
+    } catch {}
 
-    function getLastPlayedTrackLocalStorage() {
-      try {
-        const strData = localStorage.getItem(`LastPlayed: ${title}`); // localStorage.getItem('LastPlayed: Welcome to Rimmy Radio')
-        const trkObj = JSON.parse(strData);
-        if (!validTrackObj(trkObj)) {
-          throw new Error('Invalid track object from local storage');
-        }
-        setHistory([trkObj]);
-        const localStorageTime = localStorage.getItem(`LastTime: ${title}`);
-        const timeInS = getSecondsFromTimeStamp(localStorageTime);
-        setTimeToGoTo(timeInS);
-        // toast.success("Found Track From History", { duration: 3000 });
-        return true;
-      } catch (e) {
-        // toast.error(e.message, { duration: 1000 });
-        console.log(e.message);
+    const params = new URLSearchParams(window.location.search);
+    const time = getSecondsFromTimeStamp(params.get('time'));
+    const fromUrl = (() => {
+      if (params.get('search')) {
+        setInitialQuery(params.get('search'));
         return false;
       }
-    }
+      let trk = getObjFromUrl(params.get('url'), allTheOpts);
+      if (!validTrackObj(trk)) trk = getObjFromUrl(getLinkFromOldUrlDate(params.get('artist'), params.get('trackIndex'), allTheOpts), allTheOpts);
+      if (!validTrackObj(trk)) return false;
+      s.setTimeToGoTo(time);
+      s.setHistory([trk]);
+      if (time) toast.success(`Starting from ${secondsToHMS(time)}`);
+      window.history.replaceState(null, '', window.location.pathname);
+      return true;
+    })();
 
-    function getLocalStorage() {
-      if (localStorage.getItem('shuffle') === 'true') setShuffle(true);
-
-      let checkedTracks = localStorage.getItem(`Checked: ${title}`);
-      if (checkedTracks) {
-        // toast.success("Got Checked Tracks From Storage", { duration: 1000 });
-        checkedTracks = JSON.parse(checkedTracks);
-        const oldKeys = Object.keys(checkedTracks);
-        const newKeys = Object.keys(allTheOpts);
-        if (oldKeys.length !== newKeys.length) {
-          toast.error(`Invalid Checked Tracks From Storage`, {duration: 1000});
-          return;
-        }
-        oldKeys.forEach(artist => {
-          if (!newKeys.includes(artist)) {
-            toast.error(`Invalid Checked Tracks From Storage`, {duration: 1000});
-            return;
-          }
-        });
-
-        setCheckedForAllArtists(false);
-
-        Object.keys(allTheOpts).forEach(artist => {
-          const validTypes = checkedTracks[artist];
-          if (!validTypes) return;
-          allTheOpts[artist].forEach((linksType, idx) => {
-            if (validTypes.includes(linksType.type)) {
-              setCheckedType(artist, idx, true);
-            }
-          });
-        });
+    if (!fromUrl) {
+      try {
+        const last = JSON.parse(read(`LastPlayed: ${title}`));
+        if (!validTrackObj(last) || !getObjFromUrl(last.link, allTheOpts).link) throw new Error('stale');
+        s.setHistory([last]);
+        s.setTimeToGoTo(getSecondsFromTimeStamp(read(`LastTime: ${title}`)));
+      } catch {
+        s.nextTrack();
       }
     }
-
-    getLocalStorage();
-    if (!urlStuff()) {
-      if (!getLastPlayedTrackLocalStorage()) {
-        // toast.success("No URL or History, so Playing Next Track", { duration: 5000, });
-        nextTrack();
-      }
-    }
-  }, []);
+    setReady(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const {GET_INDEXED_TRACKS_BY_ARTISTS_URL} = getUrls();
-    const artists = JSON.stringify(Object.keys(allTheOpts));
-    axios({
-      url: GET_INDEXED_TRACKS_BY_ARTISTS_URL + artists,
-      method: 'GET',
-    })
-      .then(res => {
-        setIndexTracks(res.data);
-        // console.log("Index Tracks by Artists Fetched", res.data);
-      })
-      .catch(err => {
-        console.log('URL: ' + GET_INDEXED_TRACKS_BY_ARTISTS_URL);
-        console.log(err);
-      });
-  }, []);
+    if (!ready) return;
+    write(`Queue: ${title}`, JSON.stringify(queue));
+  }, [queue, ready, title]);
 
-  //to get rid of next.js Hydration error
-  const [showChild, setShowChild] = useState(false);
   useEffect(() => {
-    setShowChild(true);
-  }, []);
-  if (!showChild) return <body />;
+    if (!ready) return;
+    const checked = {};
+    for (const artist in allOpts) checked[artist] = allOpts[artist].filter((a) => a.checked).map((a) => a.type);
+    write(`Checked: ${title}`, JSON.stringify(checked));
+  }, [allOpts, ready, title]);
 
-  function navigatorStuff() {
-    if (!('mediaSession' in navigator)) {
-      toast.error('Media Session API not supported', {duration: 5000});
-      return;
-    }
-
-    navigator.mediaSession.setActionHandler('play', () => audioRef.current.play());
-    navigator.mediaSession.setActionHandler('pause', () => audioRef.current.pause());
-
-    navigator.mediaSession.setActionHandler('seekforward', () => {
-      audioRef.current.currentTime += skipTime;
+  // Persist + lock-screen / steering-wheel controls for the current track.
+  useEffect(() => {
+    if (!validTrackObj(track)) return;
+    write(`LastPlayed: ${title}`, JSON.stringify(track));
+    useClock.getState().set({ currentTime: 0, duration: 0, buffered: 0 });
+    if (!('mediaSession' in navigator)) return;
+    const a = () => audioRef.current;
+    const { prevTrack, nextTrack } = useStore.getState();
+    const skip = () => useStore.getState().skipTime;
+    const ms = navigator.mediaSession;
+    ms.setActionHandler('play', () => a()?.play());
+    ms.setActionHandler('pause', () => a()?.pause());
+    ms.setActionHandler('seekforward', () => a() && (a().currentTime += skip()));
+    ms.setActionHandler('seekbackward', () => a() && (a().currentTime -= skip()));
+    ms.setActionHandler('previoustrack', prevTrack);
+    ms.setActionHandler('nexttrack', nextTrack);
+    ms.setActionHandler('seekto', (e) => a() && (a().currentTime = e.seekTime));
+    ms.metadata = new MediaMetadata({
+      title: trackTitle(track.link),
+      artist: track.artist,
+      album: albumName(track.type, title),
+      artwork: [{ src: '/logos/ios/1024.png', sizes: '1024x1024', type: 'image/png' }],
     });
-    navigator.mediaSession.setActionHandler('seekbackward', () => (audioRef.current.currentTime += skipTime * -1));
-    navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
-    navigator.mediaSession.setActionHandler('nexttrack', nextTrack);
+  }, [track, title]);
 
-    navigator.mediaSession.setActionHandler('seekto', function (event) {
-      audioRef.current.currentTime = event.seekTime;
-    });
-
-    let album = history[hstIdx].type;
-    album = album === 'main' || album === 'other' ? title : album;
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: getNameOfTrack(history[hstIdx].link),
-      artist: history[hstIdx].artist,
-      album: album,
-      artwork: [{src: '/logos/ios/1024.png', sizes: '1024x1024', type: 'image/png'}],
-    });
-  }
-
-  function saveTime() {
-    let timeToSave = audioRef.current.currentTime;
-    timeToSave = timeToSave ? timeToSave : 0;
-    // toast.success(`Saved Time: ${timeToSave}`);
-    localStorage.setItem(`LastTime: ${title}`, audioRef.current.currentTime);
-  }
+  if (!ready) return <div className="h-dvh bg-ink-950" />;
 
   return (
-    <body className="w-full h-full bg-primary-100">
-      <Toaster position="top-left" reverseOrder={true} />
-      <NavBar title={title} />
-      <SearchTracks />
-      <TrackPlayback audioRef={audioRef} />
-      {/*
-      <SaveTrackModal />
-      */}
-      <div className="flex flex-row justify-center flex-wrap">
-        <IndexTrackBtnAndModal audioRef={audioRef} saveTimeFunc={saveTime} />
-        <ButtomBtn setter={setShowArtists} text="Open Artist Options" />
-        <ButtomBtn setter={setViewHistory} text="View History" />
-        {/* <ButtomBtn setter={setViewAllTracks} text="All Tracks" /> */}
-      </div>
-      <ShabadsForTrack audioRef={audioRef} />
-      <TrackFinder />
+    <div className="h-dvh flex bg-ink-900 text-white overflow-hidden">
+      <Toaster
+        position="bottom-center"
+        toastOptions={{ duration: 1800, style: { background: '#133a63', color: '#fff', fontSize: '16px', borderRadius: '14px' } }}
+      />
+      <AudioEngine link={track?.link} audioRef={audioRef} title={title} />
+      <CollectionRail title={title} />
 
-      <div id="all_modals">
-        <ViewHistoryModal />
-        <ViewTracksInQueueModal />
-        <ListOfArtistsModal />
-        <ListOfTypesModal />
-        <ListOfTracksByType />
+      <div className="flex-1 min-w-0 flex flex-col">
+        <CollectionHeader title={title} />
+        <div className="flex-1 min-h-0 flex">
+          <main className="flex-1 min-w-0">
+            <Library title={title} audioRef={audioRef} initialQuery={initialQuery} />
+          </main>
+          <PlayerColumn audioRef={audioRef} title={title} />
+        </div>
       </div>
-    </body>
+    </div>
   );
 }
 
-function ButtomBtn({setter, text}) {
+// md+: fixed right column. Phones: mini bar that expands into a full-screen sheet.
+function PlayerColumn({ audioRef, title }) {
+  const [expanded, setExpanded] = useState(false);
   return (
-    <IconButton onClick={() => setter(true)}>
-      <div className="m-1 p-2 text-xs rounded bg-btn">{text}</div>
-    </IconButton>
-  );
-}
+    <>
+      <aside className="hidden md:flex flex-col w-[400px] lg:w-[440px] 2xl:w-[500px] shrink-0 border-l border-white/10 bg-ink-800">
+        <NowPlaying audioRef={audioRef} title={title} />
+        <SidePanel audioRef={audioRef} />
+      </aside>
 
-function TrackFinder() {
-  const allOpts = useStore(state => state.allOptsTracks);
-  const appendHistory = useStore(state => state.appendHistory);
-  // Stack keeps track of where we are in the tree
-  const [stack, setStack] = useState([{label: 'Artists', data: allOpts}]);
-  const [reversed, setReversed] = useState(false);
-
-  const current = stack[stack.length - 1];
-
-  // Navigation
-  const goDeeper = (label, data) => {
-    setStack([...stack, {label, data}]);
-    setReversed(false);
-  };
-  const goBack = () => {
-    setStack(stack.slice(0, -1));
-    setReversed(false);
-  };
-
-  // Helpers to detect what we're showing
-  const isArtistList = data => !Array.isArray(data);
-  const isTypeList = data => Array.isArray(data) && data.length && typeof data[0] === 'object';
-  const isLinkList = data => Array.isArray(data) && data.length && typeof data[0] === 'string';
-
-  // Get items for current view
-  let items = [];
-  if (isArtistList(current.data)) items = Object.entries(current.data);
-  if (isTypeList(current.data)) items = current.data;
-  if (isLinkList(current.data)) items = current.data;
-  if (reversed) items = [...items].reverse();
-
-  return (
-    <div className=" p-5 m-5 bg-[#0B2740] text-white rounded-lg shadow-lg flex flex-col h-[400px]">
-      {/* Header */}
-      <div className="flex items-center justify-between p-2 bg-[#F58220] rounded-t-lg">
-        <div className="flex items-center gap-2">
-          {stack.length > 1 && (
-            <button onClick={goBack} className="px-2 py-1 bg-white text-[#0B2740] rounded hover:bg-gray-100 text-sm">
-              ⬅ Back
+      <div className="md:hidden">
+        {expanded ? (
+          <div className="fixed inset-0 z-40 flex flex-col bg-ink-800" role="dialog" aria-label="Player">
+            <button onClick={() => setExpanded(false)} className="flex items-center justify-center h-12 text-white/60 shrink-0" aria-label="Close player">
+              <MdExpandMore size={32} />
             </button>
-          )}
-          <h2 className="font-bold text-lg">{current.label}</h2>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-sm bg-white/20 px-2 py-1 rounded">{items.length} items</span>
-          <button
-            onClick={() => setReversed(!reversed)}
-            className="px-2 py-1 bg-white text-[#0B2740] rounded hover:bg-gray-100 text-sm">
-            ↕ Reverse
-          </button>
-        </div>
+            <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
+              <NowPlaying audioRef={audioRef} title={title} />
+              <SidePanel audioRef={audioRef} />
+            </div>
+          </div>
+        ) : (
+          <MiniPlayer audioRef={audioRef} onExpand={() => setExpanded(true)} />
+        )}
       </div>
+    </>
+  );
+}
 
-      {/* Scrollable content */}
-      <ul className="overflow-y-auto flex-1 divide-y divide-gray-700">
-        {/* Case 1: Artists */}
-        {isArtistList(current.data) &&
-          items.map(([artist, data]) => (
-            <li key={artist}>
-              <button onClick={() => goDeeper(artist, data)} className="w-full text-left px-4 py-3 hover:bg-[#16324F]">
-                🎤 {artist}
-              </button>
-            </li>
-          ))}
-
-        {/* Case 2: Types */}
-        {isTypeList(current.data) &&
-          items.map((item, idx) => (
-            <li key={idx}>
-              <button
-                onClick={() => goDeeper(item.type, item.links)}
-                className="w-full text-left px-4 py-3 hover:bg-[#16324F]">
-                📂 {item.type}
-              </button>
-            </li>
-          ))}
-
-        {/* Case 3: Links */}
-        {isLinkList(current.data) &&
-          items.map((link, idx) => {
-            const trkObj = {
-              link,
-              artist: stack[stack.length - 2]?.label ?? 'Unknown',
-              type: stack[stack.length - 1]?.label ?? 'Unknown',
-              typeIdx: idx,
-              linkIdx: idx,
-            };
-            return (
-              <li key={idx}>
-                <button
-                  onClick={() => appendHistory(trkObj)}
-                  className="truncate w-full text-left p-2 hover:bg-[#16324F] text-blue-300">
-                  🎵 {decodeURIComponent(link.split('/').pop())}
-                </button>
-              </li>
-            );
-          })}
-      </ul>
+function MiniPlayer({ audioRef, onExpand }) {
+  const track = useStore((s) => s.history[s.hstIdx]);
+  const paused = useStore((s) => s.paused);
+  const nextTrack = useStore((s) => s.nextTrack);
+  const pct = useClock((s) => (s.duration ? (s.currentTime / s.duration) * 100 : 0));
+  if (!track) return null;
+  return (
+    <div className="fixed bottom-0 inset-x-0 z-30 bg-ink-700 border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
+      <div className="h-1 bg-white/10">
+        <div className="h-full bg-saffron" style={{ width: `${pct}%` }} />
+      </div>
+      <div className="flex items-center gap-2 pl-4 pr-2 h-[72px]">
+        <button className="flex-1 min-w-0 text-left" onClick={onExpand}>
+          <p className="truncate text-white font-medium">{trackTitle(track.link)}</p>
+          <p className="truncate text-sm text-white/55">{track.artist}</p>
+        </button>
+        <button
+          className="grid place-items-center w-14 h-14 rounded-full bg-saffron text-ink-950"
+          aria-label={paused ? 'Play' : 'Pause'}
+          onClick={() => {
+            const a = audioRef.current;
+            if (a) a.paused ? a.play() : a.pause();
+          }}
+        >
+          {paused ? <MdPlayArrow size={34} /> : <MdPause size={34} />}
+        </button>
+        <button className="grid place-items-center w-12 h-12 rounded-full text-white" aria-label="Next track" onClick={nextTrack}>
+          <MdSkipNext size={30} />
+        </button>
+      </div>
     </div>
   );
 }

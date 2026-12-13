@@ -1,10 +1,13 @@
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v13-appRouter";
 import "./globals.css";
 import Script from "next/script";
+import { Noto_Sans_Gurmukhi } from "next/font/google";
+
+const gurmukhi = Noto_Sans_Gurmukhi({ subsets: ["gurmukhi"], variable: "--font-gurmukhi", display: "swap" });
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={gurmukhi.variable}>
       <body>
         <AppRouterCacheProvider>{children}</AppRouterCacheProvider>
       </body>
@@ -51,5 +54,8 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#001f3f",
+  themeColor: "#020b16",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };

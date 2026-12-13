@@ -1,10 +1,44 @@
-body {
-  text-align: center;
-  align-items: center;
-  font-family: -apple-system, blinkmacsystemfont, "segoe ui", "roboto", "oxygen",
-    "ubuntu", "cantarell", "fira sans", "droid sans", "helvetica neue",
-    sans-serif;
-}
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+body {
+  font-family: -apple-system, blinkmacsystemfont, "segoe ui", "roboto", "helvetica neue", sans-serif;
+  background: #020b16;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Long track lists: let the browser skip offscreen rows. */
+.row-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+/* Thick, touch-friendly seek bar. */
+.seek {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+.seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #fff;
+  border: 4px solid #F58F29;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.seek::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #fff;
+  border: 4px solid #F58F29;
+}

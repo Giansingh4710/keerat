@@ -3,7 +3,6 @@ import {
   getNextCheckedType,
   loopIncrement,
   loopDecrement,
-  randItemFromArr,
   getTypeNLinkIdx,
   getAllLinkObjs,
 } from "./helper_funcs.js";
@@ -130,8 +129,32 @@ export const useStore = create((set) => ({
       return { hstIdx: state.hstIdx - 1 };
     }),
 
+  // Explicit "Up Next" list; always wins over auto-play order/shuffle.
+  queue: [],
+  setQueue: (lst) => set({ queue: lst }),
+  addToQueue: (trackObjs) => set((state) => ({ queue: [...state.queue, ...[].concat(trackObjs)] })),
+  playNext: (trackObj) => set((state) => ({ queue: [trackObj, ...state.queue] })),
+  removeFromQueue: (idx) => set((state) => ({ queue: state.queue.filter((_, i) => i !== idx) })),
+  moveInQueue: (idx, delta) =>
+    set((state) => {
+      const to = idx + delta;
+      if (to < 0 || to >= state.queue.length) return {};
+      const queue = [...state.queue];
+      [queue[idx], queue[to]] = [queue[to], queue[idx]];
+      return { queue };
+    }),
+  clearQueue: () => set({ queue: [] }),
+
   nextTrack: () =>
     set((state) => {
+      if (state.queue.length > 0) {
+        const [trackObj, ...rest] = state.queue;
+        return {
+          queue: rest,
+          hstIdx: state.history.length,
+          history: [...state.history, trackObj],
+        };
+      }
       const nextIdx = state.hstIdx + 1;
       if (nextIdx !== state.history.length) {
         return { hstIdx: nextIdx }; // if not at end of history
@@ -158,11 +181,10 @@ export const useStore = create((set) => ({
           link: allOpts[firstArtist][typeIdx].links[linkIdx],
         };
       } else if (state.shuffle) {
-        trackObj = randItemFromArr(state.tracksInQueue);
+        trackObj = state.tracksInQueue[(Math.random() * state.tracksInQueue.length) | 0]; // don't mutate the pool
       } else {
         const hist = state.history;
         let artist = hist[state.hstIdx].artist;
-        console.log(hist[state.hstIdx]);
         let { typeIdx, linkIdx } = getTypeNLinkIdx(allOpts, hist[state.hstIdx]);
 
         if (allOpts[artist][typeIdx].checked) {
