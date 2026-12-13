@@ -24,11 +24,17 @@ export function formatClock(seconds) {
   return h ? `${h}:${m.toString().padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-// Stable warm/cool hue per artist so cards are recognisable at a glance.
-export function artistHue(name) {
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return h;
+// Photos come from Chet's bundled artist artwork (akjgallery.org). Keys: names/aliases, normalized.
+const PHOTOS = {"amolaksinghaustralia":"bhai-amolak-singh-ji-australia","baumalsingh":"bhai-bau-mal-singh-ji","bharpoorsingh":"bhai-bharpoor-singh-ji","jasbirsinghmohali":"bhai-jasbir-singh-ji-mohali","jasbirsingh":"bhai-jasbir-singh-ji-mohali","jeevansingh":"bhai-jeevan-singh-ji","jogindersinghtalwara":"bhai-joginder-singh-ji-talwara-ji","talwara":"bhai-joginder-singh-ji-talwara-ji","mohindersinghsdo":"bhai-mohinder-singh-ji-sdo","sdo":"bhai-mohinder-singh-ji-sdo","pritamsinghchani":"bhai-pritam-singh-ji-chani-ji","randhirsingh":"bhai-randhir-singh-ji","suratsinghpooran":"bhai-surat-singh-ji-pooran-ji","swaransinghca":"bhai-swaran-singh-ji-ca","tejinderpalsinghdulla":"bhai-tejinderpal-singh-ji-dulla-ji","dulla":"bhai-tejinderpal-singh-ji-dulla-ji","drdarshansingh":"dr-darshan-singh-ji","drhardialsingh":"dr-hardial-singh-ji","gianiamolaksingh":"giani-amolak-singh-ji","masterniranjansingh":"master-niranjan-singh-ji","harpreetsinghtoronto":"bhai-harpreet-singh-toronto","harpreetsingh":"bhai-harpreet-singh-toronto","meharsinghdehli":"bhai-mehar-singh-ji-dehli","meharsingh":"bhai-mehar-singh-ji-dehli","drpreetamsinghanjaan":"dr-preetam-singh-ji-anjaan","jaswantsinghto":"bhai-jaswant-singh-ji-to","santwaryamsinghratwarawale":"sant-waryam-singh-ratwara-sahib","santwaryamsingh":"sant-waryam-singh-ratwara-sahib","santwaryamsinghratwara":"sant-waryam-singh-ratwara-sahib","gianiparmindersingh":"giani-parminder-singh-ji"};
+const HONORIFICS = new Set(['bhai', 'sahib', 'ji', 'jee', 'sri']);
+export function artistPhoto(name = '') {
+  const key = name
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w && !HONORIFICS.has(w))
+    .join('');
+  return PHOTOS[key] ? `/artists/${PHOTOS[key]}.jpg` : null;
 }
 
 export function initials(name) {

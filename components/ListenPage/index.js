@@ -6,6 +6,7 @@ import { MdExpandMore, MdPause, MdPlayArrow, MdSkipNext } from 'react-icons/md';
 import { getLinkFromOldUrlDate, getObjFromUrl, getSecondsFromTimeStamp, secondsToHMS, validTrackObj } from '@/utils/helper_funcs.js';
 import { useStore } from '@/utils/store.js';
 import AudioEngine from '@/components/Player/AudioEngine';
+import ArtistArt from '@/components/Player/ArtistArt';
 import NowPlaying from '@/components/Player/NowPlaying';
 import SidePanel from '@/components/Player/SidePanel';
 import Library from '@/components/Player/Library';
@@ -188,9 +189,12 @@ function MiniPlayer({ audioRef, onExpand }) {
         <div className="h-full bg-saffron" style={{ width: `${pct}%` }} />
       </div>
       <div className="flex items-center gap-2 pl-4 pr-2 h-[72px]">
-        <button className="flex-1 min-w-0 text-left" onClick={onExpand}>
-          <p className="truncate text-white font-medium">{trackTitle(track.link)}</p>
-          <p className="truncate text-sm text-white/55">{track.artist}</p>
+        <button className="flex-1 min-w-0 flex items-center gap-3 text-left" onClick={onExpand}>
+          <ArtistArt name={track.artist} className="w-12 h-12 rounded-md text-sm shrink-0" />
+          <span className="min-w-0">
+            <span className="block truncate text-white font-medium">{trackTitle(track.link)}</span>
+            <span className="block truncate text-sm text-white/55">{track.artist}</span>
+          </span>
         </button>
         <button
           className="grid place-items-center w-14 h-14 rounded-full bg-saffron text-ink-950"

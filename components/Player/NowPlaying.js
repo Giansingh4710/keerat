@@ -15,16 +15,15 @@ import {
 import { useStore } from '@/utils/store.js';
 import {
   albumName,
-  artistHue,
   chetTrackLink,
   currentMarkerIdx,
   formatClock,
-  initials,
   suratLink,
   trackTitle,
   useClock,
   useSurat,
 } from './lib';
+import ArtistArt from './ArtistArt';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 const SKIPS = [5, 10, 30, 60];
@@ -34,19 +33,12 @@ export default function NowPlaying({ audioRef, title, compact = false }) {
   if (!track) {
     return <div className="p-6 text-white/60">Pick something to play from the library.</div>;
   }
-  const hue = artistHue(track.artist);
 
   return (
     <section aria-label="Now playing" className="flex flex-col gap-4 p-4 md:p-5">
       <div className="flex items-center gap-4">
-        <div
-          className="shrink-0 grid place-items-center rounded-2xl text-2xl font-bold text-white shadow-lg w-20 h-20 md:w-24 md:h-24"
-          style={{ background: `linear-gradient(135deg, hsl(${hue} 55% 42%), hsl(${(hue + 40) % 360} 60% 22%))` }}
-        >
-          {initials(track.artist) || '☬'}
-        </div>
+        <ArtistArt name={track.artist} className="shrink-0 rounded-lg text-2xl w-20 h-20 md:w-24 md:h-24" />
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-widest text-saffron font-semibold">Now playing</p>
           <h2 className="text-lg md:text-xl font-semibold text-white leading-snug line-clamp-2 break-words">
             {trackTitle(track.link)}
           </h2>
@@ -70,9 +62,9 @@ function CurrentShabad({ link }) {
   const idx = currentMarkerIdx(entry.m, t);
   const marker = entry.m[idx];
   return (
-    <div className="rounded-2xl bg-ink-700/70 border border-white/5 px-4 py-3 min-h-[72px]">
-      <p className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-white/50">
-        <MdGraphicEq className="text-saffron" /> {marker ? `Shabad ${idx + 1} of ${entry.m.length}` : `${entry.m.length} shabads in this track`}
+    <div className="border-l-2 border-saffron pl-4 py-1 min-h-[72px]">
+      <p className="text-sm text-white/50">
+        {marker ? `Shabad ${idx + 1} of ${entry.m.length}` : `${entry.m.length} shabads in this track`}
       </p>
       <p className="font-gurmukhi text-xl md:text-2xl text-white leading-relaxed mt-1 line-clamp-2">
         {marker ? marker[3] : 'Between shabads'}
@@ -127,7 +119,7 @@ function Transport({ audioRef }) {
         <span className="text-[10px] text-white/50">sec</span>
       </button>
       <button
-        className="grid place-items-center rounded-full bg-saffron text-ink-950 w-20 h-20 md:w-24 md:h-24 shadow-lg shadow-saffron/20 active:scale-95 transition hover:bg-saffron-light"
+        className="grid place-items-center rounded-full bg-saffron text-ink-950 w-20 h-20 md:w-24 md:h-24 active:scale-95 transition hover:bg-saffron-light"
         onClick={toggle}
         aria-label={paused ? 'Play' : 'Pause'}
       >

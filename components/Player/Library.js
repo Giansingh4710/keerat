@@ -13,8 +13,8 @@ import {
   MdSwapVert,
 } from 'react-icons/md';
 import { useStore } from '@/utils/store.js';
-import { SECTIONS } from '@/utils/collections';
-import { albumName, artistHue, formatClock, initials, makeTrack, trackTitle, useSurat } from './lib';
+import ArtistArt from './ArtistArt';
+import { albumName, formatClock, makeTrack, trackTitle, useSurat } from './lib';
 
 const MAX_RESULTS = 200;
 
@@ -50,7 +50,7 @@ export default function Library({ title, audioRef, initialQuery = '' }) {
     <div className="flex flex-col min-h-0 h-full">
       <div className="px-4 md:px-6 pt-4 pb-3 flex flex-col gap-3 bg-ink-900/95 backdrop-blur sticky top-0 z-10">
         <div className="flex gap-2">
-          <label className="flex-1 flex items-center gap-3 h-14 px-4 rounded-2xl bg-white/10 focus-within:bg-white/15 focus-within:ring-2 ring-saffron">
+          <label className="flex-1 flex items-center gap-3 h-14 px-4 rounded-xl bg-white/10 focus-within:bg-white/15 focus-within:ring-2 ring-saffron">
             <MdSearch size={26} className="text-white/60 shrink-0" />
             <input
               value={query}
@@ -73,7 +73,7 @@ export default function Library({ title, audioRef, initialQuery = '' }) {
           <div className="flex gap-2" role="radiogroup" aria-label="Search by">
             {[
               ['tracks', 'Tracks'],
-              ['shabads', 'Shabads (Surat)'],
+              ['shabads', 'Shabads'],
             ].map(([id, label]) => (
               <button
                 key={id}
@@ -101,95 +101,66 @@ export default function Library({ title, audioRef, initialQuery = '' }) {
         ) : artist ? (
           <ArtistView artist={artist} onBack={single ? null : () => setArtist(null)} audioRef={audioRef} title={title} />
         ) : (
-          <ArtistGrid artists={artists} onOpen={setArtist} heading={isKeertan(title) ? 'Artists' : 'Series'} />
+          <ArtistGrid artists={artists} onOpen={setArtist} />
         )}
       </div>
     </div>
   );
 }
 
-function Switch({ on, onChange, label, showText = true }) {
+function Switch({ on, onChange, label }) {
   return (
     <button
       role="switch"
       aria-checked={on}
-      aria-label={label}
       onClick={(e) => {
         e.stopPropagation();
         onChange(!on);
       }}
-      className={`shrink-0 flex items-center gap-2 h-11 rounded-full text-xs font-semibold text-white/80 ${showText ? 'pl-3 pr-1.5 bg-black/20' : 'px-1'}`}
+      className="shrink-0 flex items-center gap-2 h-11 text-sm text-white/60"
     >
-      {showText && 'Auto-play'}
       <span className={`relative w-11 h-7 rounded-full transition ${on ? 'bg-saffron' : 'bg-white/20'}`}>
         <span className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-all ${on ? 'left-5' : 'left-1'}`} />
       </span>
+      {label}
     </button>
   );
 }
 
-const isKeertan = (title) => SECTIONS.find((s) => s.items.some((c) => c.title === title))?.name === 'Keertan';
-
-function ArtistGrid({ artists, onOpen, heading }) {
+function ArtistGrid({ artists, onOpen }) {
   const allOpts = useStore((s) => s.allOptsTracks);
-  const setCheckedArtist = useStore((s) => s.setCheckedArtist);
-  const setCheckedForAll = useStore((s) => s.setCheckedForAllArtists);
   const current = useStore((s) => s.history[s.hstIdx]?.artist);
-  const allOn = artists.every((a) => allOpts[a].every((t) => t.checked));
 
   return (
-    <div className="px-4 md:px-6">
-      <div className="flex items-center justify-between py-2">
-        <div>
-          <h2 className="text-2xl font-bold text-white">{heading}</h2>
-          <p className="text-sm text-white/50">Tap to browse. Switch on = included in auto-play &amp; shuffle.</p>
-        </div>
-        <button className="h-11 px-4 rounded-full bg-white/5 hover:bg-white/10 text-sm text-white/80" onClick={() => setCheckedForAll(!allOn)}>
-          {allOn ? 'Turn all auto-play off' : 'Auto-play everyone'}
-        </button>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3">
-        {artists.map((a) => {
-          const albums = allOpts[a];
-          const count = albums.reduce((n, t) => n + t.links.length, 0);
-          const on = albums.some((t) => t.checked);
-          const hue = artistHue(a);
-          return (
-            <div
-              key={a}
-              role="button"
-              tabIndex={0}
-              onClick={() => onOpen(a)}
-              onKeyDown={(e) => e.key === 'Enter' && onOpen(a)}
-              className={`group flex items-center gap-4 p-4 rounded-2xl cursor-pointer transition border ${
-                current === a ? 'border-saffron/70 bg-saffron/10' : 'border-white/5 bg-white/5 hover:bg-white/10'
-              } ${on ? '' : 'opacity-60'}`}
-            >
-              <div
-                className="shrink-0 grid place-items-center w-16 h-16 rounded-2xl text-xl font-bold text-white"
-                style={{ background: `linear-gradient(135deg, hsl(${hue} 55% 42%), hsl(${(hue + 40) % 360} 60% 22%))` }}
-              >
-                {initials(a) || '☬'}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-lg font-semibold text-white leading-snug">{a}</p>
-                <p className="text-sm text-white/50">
-                  {count.toLocaleString()} tracks · {albums.length} {albums.length === 1 ? 'album' : 'albums'}
-                  {current === a && <span className="text-saffron"> · playing</span>}
-                </p>
-              </div>
-              <Switch on={on} onChange={(v) => setCheckedArtist(a, v)} label={`Auto-play ${a}`} showText={false} />
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <ul className="px-4 md:px-6 pt-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-x-4 gap-y-6">
+      {artists.map((a) => {
+        const albums = allOpts[a];
+        const count = albums.reduce((n, t) => n + t.links.length, 0);
+        const inShuffle = albums.some((t) => t.checked);
+        return (
+          <li key={a}>
+            <button onClick={() => onOpen(a)} className={`group w-full text-left ${inShuffle ? '' : 'opacity-50'}`}>
+              <ArtistArt
+                name={a}
+                className={`w-full aspect-square rounded-xl text-4xl transition group-hover:brightness-110 ${current === a ? 'ring-2 ring-saffron ring-offset-4 ring-offset-ink-900' : ''}`}
+              />
+              <p className="mt-2 font-semibold text-white leading-snug">{a}</p>
+              <p className="text-sm text-white/50">
+                {current === a ? <span className="text-saffron">Playing · </span> : null}
+                {count.toLocaleString()} tracks{inShuffle ? '' : ' · not in shuffle'}
+              </p>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 function ArtistView({ artist, onBack, audioRef, title }) {
   const allOpts = useStore((s) => s.allOptsTracks);
   const setCheckedType = useStore((s) => s.setCheckedType);
+  const setCheckedArtist = useStore((s) => s.setCheckedArtist);
   const addToQueue = useStore((s) => s.addToQueue);
   const current = useStore((s) => s.history[s.hstIdx]);
   const albums = allOpts[artist];
@@ -212,7 +183,11 @@ function ArtistView({ artist, onBack, audioRef, title }) {
             <MdArrowBack size={24} />
           </button>
         )}
-        <h2 className="flex-1 min-w-[12rem] text-2xl font-bold text-white">{artist}</h2>
+        <ArtistArt name={artist} className="w-16 h-16 rounded-lg text-xl shrink-0" />
+        <div className="flex-1 min-w-[12rem]">
+          <h2 className="text-2xl font-bold text-white leading-tight">{artist}</h2>
+          <Switch on={albums.some((t) => t.checked)} onChange={(v) => setCheckedArtist(artist, v)} label="In shuffle" />
+        </div>
         <button
           className="flex items-center gap-2 h-12 px-5 rounded-full bg-saffron text-ink-950 font-semibold hover:bg-saffron-light"
           onClick={() => play(makeTrack(allOpts, artist, typeIdx, idxs[0]), audioRef)}
@@ -252,7 +227,7 @@ function ArtistView({ artist, onBack, audioRef, title }) {
           <button className="flex items-center gap-1 h-11 px-3 rounded-full hover:bg-white/10" onClick={() => setReversed(!reversed)}>
             <MdSwapVert size={20} /> {reversed ? 'Last first' : 'First first'}
           </button>
-          <Switch on={!!album.checked} onChange={(v) => setCheckedType(artist, typeIdx, v)} label={`Auto-play ${album.type}`} />
+          <Switch on={!!album.checked} onChange={(v) => setCheckedType(artist, typeIdx, v)} label="Album in shuffle" />
         </div>
       </div>
 
@@ -423,7 +398,7 @@ function ShabadSearch({ query, audioRef }) {
       {hits.map((v) => {
         const recs = byShabad.get(v.shabadId);
         return (
-          <section key={v.shabadId} className="rounded-2xl bg-white/5 border border-white/5 overflow-hidden">
+          <section key={v.shabadId} className="rounded-xl bg-white/5 overflow-hidden">
             <header className="px-4 py-3 border-b border-white/5">
               <p className="font-gurmukhi text-xl text-white leading-relaxed">{v.verse?.unicode}</p>
               <p className="text-sm text-white/50 line-clamp-1">{v.translation?.en?.bdb}</p>

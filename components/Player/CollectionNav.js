@@ -12,7 +12,7 @@ function NavList({ title, onNavigate }) {
       </a>
       {SECTIONS.map((section) => (
         <div key={section.name}>
-          <p className="px-3 pb-2 text-xs font-bold uppercase tracking-widest text-saffron">{section.name}</p>
+          <p className="px-3 pb-1 text-sm text-white/40">{section.name}</p>
           <ul className="flex flex-col gap-0.5">
             {section.items.map((c) => {
               const active = c.title === title;

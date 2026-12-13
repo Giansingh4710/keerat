@@ -72,7 +72,7 @@ function Queue() {
       ) : (
         <>
           <div className="flex justify-between items-center px-5 pt-3 text-sm text-white/50">
-            <span>{queue.length} queued — plays before anything else</span>
+            <span>{queue.length} queued</span>
             <button className="h-10 px-3 rounded-lg hover:bg-white/10 text-white/70" onClick={clearQueue}>
               Clear
             </button>
