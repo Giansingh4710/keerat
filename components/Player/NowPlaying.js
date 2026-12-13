@@ -10,7 +10,6 @@ import {
   MdRepeat,
   MdLink,
   MdPhoneIphone,
-  MdGraphicEq,
 } from 'react-icons/md';
 import { useStore } from '@/utils/store.js';
 import {
@@ -18,7 +17,6 @@ import {
   chetTrackLink,
   currentMarkerIdx,
   formatClock,
-  suratLink,
   trackTitle,
   useClock,
   useSurat,
@@ -138,7 +136,6 @@ function Transport({ audioRef }) {
 
 function Extras({ audioRef, link }) {
   const { shuffle, setShuffle, playBackSpeed, setPlayBackSpeed, skipTime, setSkipTime } = useStore();
-  const surat = useSurat((s) => s.index?.[link]);
   const now = () => audioRef.current?.currentTime || 0;
 
   const cycle = (list, v) => list[(list.indexOf(v) + 1) % list.length];
@@ -179,18 +176,9 @@ function Extras({ audioRef, link }) {
       <button className={pill} onClick={copyLink}>
         <MdLink size={20} /> Share
       </button>
-      <a className={pill} href={chetTrackLink(link, now())} onClick={(e) => (e.currentTarget.href = chetTrackLink(link, now()))}>
+      <a className={`${pill} col-span-2`} href={chetTrackLink(link, now())} onClick={(e) => (e.currentTarget.href = chetTrackLink(link, now()))}>
         <MdPhoneIphone size={20} /> Open in Chet
       </a>
-      {surat ? (
-        <a className={pill} target="_blank" rel="noreferrer" href={suratLink(surat.id)} onClick={(e) => (e.currentTarget.href = suratLink(surat.id, now()))}>
-          <MdGraphicEq size={20} /> Surat
-        </a>
-      ) : (
-        <span className={`${pill} opacity-40`} title="Not indexed by Surat yet">
-          <MdGraphicEq size={20} /> Surat
-        </span>
-      )}
     </div>
   );
 }

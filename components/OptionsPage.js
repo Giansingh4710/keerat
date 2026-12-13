@@ -6,6 +6,8 @@ import { SECTIONS } from '@/utils/collections';
 import { CollectionRail, CollectionHeader } from '@/components/Player/CollectionNav';
 import { trackTitle } from '@/components/Player/lib';
 import ArtistArt from '@/components/Player/ArtistArt';
+import SyncCard from '@/components/SyncCard';
+import { syncReady } from '@/utils/sync.js';
 
 // Home (all sections) or one section's collections.
 export default function OptionsPage({ section }) {
@@ -13,6 +15,10 @@ export default function OptionsPage({ section }) {
   const [recent, setRecent] = useState([]);
 
   useEffect(() => {
+    syncReady().then(loadRecent);
+  }, []);
+
+  function loadRecent() {
     const found = [];
     for (const s of SECTIONS) {
       for (const c of s.items) {
@@ -23,7 +29,7 @@ export default function OptionsPage({ section }) {
       }
     }
     setRecent(found.slice(0, 4));
-  }, []);
+  }
 
   return (
     <div className="min-h-dvh xl:h-dvh flex bg-ink-900 text-white">
@@ -69,6 +75,8 @@ export default function OptionsPage({ section }) {
               </div>
             </section>
           ))}
+
+          {!section && <SyncCard />}
         </main>
       </div>
     </div>

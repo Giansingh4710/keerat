@@ -5,6 +5,7 @@ import toast, { Toaster } from 'react-hot-toast';
 import { MdExpandMore, MdPause, MdPlayArrow, MdSkipNext } from 'react-icons/md';
 import { getLinkFromOldUrlDate, getObjFromUrl, getSecondsFromTimeStamp, secondsToHMS, validTrackObj } from '@/utils/helper_funcs.js';
 import { useStore } from '@/utils/store.js';
+import { syncReady } from '@/utils/sync.js';
 import AudioEngine from '@/components/Player/AudioEngine';
 import ArtistArt from '@/components/Player/ArtistArt';
 import NowPlaying from '@/components/Player/NowPlaying';
@@ -39,6 +40,10 @@ export default function ListenPage({ title, allTheOpts }) {
   useEffect(() => {
     if (restored.current) return; // StrictMode re-runs effects; restoring twice skips a track
     restored.current = true;
+    syncReady().then(restore); // pull other devices' state first (bounded by a timeout)
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function restore() {
     const s = useStore.getState();
     s.setTitle(title);
     s.setTracks(allTheOpts);
@@ -85,7 +90,7 @@ export default function ListenPage({ title, allTheOpts }) {
       }
     }
     setReady(true);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   useEffect(() => {
     if (!ready) return;

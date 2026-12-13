@@ -51,8 +51,6 @@ export function initials(name) {
 export const chetTrackLink = (link, seconds = 0) =>
   `chet://audiotrack?url=${encodeURIComponent(encodeURI(link))}&t=${Math.floor(seconds)}`;
 export const chetShabadLink = (shabadId) => `chet://shabadid/${shabadId}`;
-export const suratLink = (recordingId, seconds = 0) =>
-  `https://surat.dev/recordings/${recordingId}?t=${Math.floor(seconds)}`;
 
 // Live playback clock, kept out of the main store so lists don't re-render 4x/sec.
 export const useClock = create((set) => ({

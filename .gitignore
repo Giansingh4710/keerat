@@ -50,3 +50,7 @@ geckodriver.log
 **/public/sw.js.map
 **/public/workbox-*.js
 **/public/workbox-*.js.map
+
+# sync server
+sync-server/node_modules
+sync-server/sync.db
