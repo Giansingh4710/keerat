@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import { MdExpandMore, MdPause, MdPlayArrow, MdSkipNext } from 'react-icons/md';
 import { getLinkFromOldUrlDate, getObjFromUrl, getSecondsFromTimeStamp, secondsToHMS, validTrackObj } from '@/utils/helper_funcs.js';
-import { useStore } from '@/utils/store.js';
+import { isSelected, useStore } from '@/utils/store.js';
 import AudioEngine from '@/components/Player/AudioEngine';
 import ArtistArt from '@/components/Player/ArtistArt';
 import NowPlaying from '@/components/Player/NowPlaying';
@@ -55,9 +55,11 @@ export default function ListenPage({ title, allTheOpts }) {
       }
       const savedQueue = JSON.parse(read(`Queue: ${title}`));
       // Saved indices go stale when tracks are added; re-resolve every saved track from its link.
-      if (Array.isArray(savedQueue)) s.setQueue(savedQueue.map((t) => getObjFromUrl(t?.link, allTheOpts)).filter(validTrackObj));
+      if (Array.isArray(savedQueue)) s.setQueue(savedQueue.map((t) => getObjFromUrl(t?.link, allTheOpts, t?.artist)).filter(validTrackObj));
     } catch {}
 
+    // Older saved filters can have every artist turned off.
+    if (!useStore.getState().tracksInQueue.length) s.setCheckedForAllArtists(true);
     const params = new URLSearchParams(window.location.search);
     const time = getSecondsFromTimeStamp(params.get('time'));
     const fromUrl = (() => {
@@ -77,8 +79,9 @@ export default function ListenPage({ title, allTheOpts }) {
 
     if (!fromUrl) {
       try {
-        const last = getObjFromUrl(JSON.parse(read(`LastPlayed: ${title}`))?.link, allTheOpts);
-        if (!validTrackObj(last)) throw new Error('stale');
+        const saved = JSON.parse(read(`LastPlayed: ${title}`));
+        const last = getObjFromUrl(saved?.link, allTheOpts, saved?.artist);
+        if (!validTrackObj(last) || !isSelected(useStore.getState().allOptsTracks, last)) throw new Error('stale');
         s.setHistory([last]);
         s.setTimeToGoTo(getSecondsFromTimeStamp(read(`LastTime: ${title}`)));
       } catch {
@@ -133,7 +136,7 @@ export default function ListenPage({ title, allTheOpts }) {
         position="bottom-center"
         toastOptions={{ duration: 1800, style: { background: '#133a63', color: '#fff', fontSize: '16px', borderRadius: '14px' } }}
       />
-      <AudioEngine link={track?.link} audioRef={audioRef} title={title} />
+      <AudioEngine key={track?.link} link={track?.link} audioRef={audioRef} title={title} />
       <CollectionRail title={title} />
 
       <div className="flex-1 min-w-0 flex flex-col">

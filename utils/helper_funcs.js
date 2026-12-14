@@ -147,8 +147,13 @@ export function validTrackObj(trkObj) {
   return hasKeys(trkObj, keys);
 }
 
-export function getObjFromUrl(link, allOpts) {
-  for (const artist in allOpts) {
+export function getObjFromUrl(link, allOpts, preferredArtist) {
+  // The same recording can appear under multiple artists. Still fall back
+  // to the full collection if the saved artist was renamed or removed.
+  const artists = Object.keys(allOpts);
+  const preferred = artists.indexOf(preferredArtist);
+  if (preferred > 0) artists.unshift(...artists.splice(preferred, 1));
+  for (const artist of artists) {
     for (let typeIdx = 0; typeIdx < allOpts[artist].length; typeIdx++) {
       const linkIdx = allOpts[artist][typeIdx].links.indexOf(link);
       if (linkIdx === -1) continue;

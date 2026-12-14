@@ -136,10 +136,10 @@ function ArtistGrid({ artists, onOpen }) {
       {artists.map((a) => {
         const albums = allOpts[a];
         const count = albums.reduce((n, t) => n + t.links.length, 0);
-        const inShuffle = albums.some((t) => t.checked);
+        const included = albums.some((t) => t.checked);
         return (
           <li key={a}>
-            <button onClick={() => onOpen(a)} className={`group w-full text-left ${inShuffle ? '' : 'opacity-50'}`}>
+            <button onClick={() => onOpen(a)} className={`group w-full text-left ${included ? '' : 'opacity-50'}`}>
               <ArtistArt
                 name={a}
                 className={`w-full aspect-square rounded-xl text-4xl transition group-hover:brightness-110 ${current === a ? 'ring-2 ring-saffron ring-offset-4 ring-offset-ink-900' : ''}`}
@@ -147,7 +147,7 @@ function ArtistGrid({ artists, onOpen }) {
               <p className="mt-2 font-semibold text-white leading-snug">{a}</p>
               <p className="text-sm text-white/50">
                 {current === a ? <span className="text-saffron">Playing · </span> : null}
-                {count.toLocaleString()} tracks{inShuffle ? '' : ' · not in shuffle'}
+                {count.toLocaleString()} tracks{included ? '' : ' · excluded from playback'}
               </p>
             </button>
           </li>
@@ -186,7 +186,7 @@ function ArtistView({ artist, onBack, audioRef, title }) {
         <ArtistArt name={artist} className="w-16 h-16 rounded-lg text-xl shrink-0" />
         <div className="flex-1 min-w-[12rem]">
           <h2 className="text-2xl font-bold text-white leading-tight">{artist}</h2>
-          <Switch on={albums.some((t) => t.checked)} onChange={(v) => setCheckedArtist(artist, v)} label="In shuffle" />
+          <Switch on={albums.some((t) => t.checked)} onChange={(v) => setCheckedArtist(artist, v)} label="Include in playback" />
         </div>
         <button
           className="flex items-center gap-2 h-12 px-5 rounded-full bg-saffron text-ink-950 font-semibold hover:bg-saffron-light"
@@ -227,7 +227,7 @@ function ArtistView({ artist, onBack, audioRef, title }) {
           <button className="flex items-center gap-1 h-11 px-3 rounded-full hover:bg-white/10" onClick={() => setReversed(!reversed)}>
             <MdSwapVert size={20} /> {reversed ? 'Last first' : 'First first'}
           </button>
-          <Switch on={!!album.checked} onChange={(v) => setCheckedType(artist, typeIdx, v)} label="Album in shuffle" />
+          <Switch on={!!album.checked} onChange={(v) => setCheckedType(artist, typeIdx, v)} label="Include album in playback" />
         </div>
       </div>
 

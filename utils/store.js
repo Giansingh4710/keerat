@@ -1,11 +1,36 @@
 import { create } from "zustand";
-import {
-  getNextCheckedType,
-  loopIncrement,
-  loopDecrement,
-  getTypeNLinkIdx,
-  getAllLinkObjs,
-} from "./helper_funcs.js";
+import { getAllLinkObjs } from "./helper_funcs.js";
+
+export function isSelected(options, track) {
+  return !!options[track?.artist]?.[track?.typeIdx]?.checked;
+}
+
+function adjacentTrack({ tracksInQueue: pool, history, hstIdx }, step) {
+  const current = history[hstIdx];
+  const index = pool.findIndex((t) => t.artist === current?.artist && t.link === current.link && Number(t.typeIdx) === Number(current.typeIdx));
+  if (index < 0) return step > 0 ? pool[0] : pool.at(-1);
+  return pool[(index + step + pool.length) % pool.length];
+}
+
+function advance(state) {
+  const { allOptsTracks, queue, history, hstIdx, tracksInQueue: pool, shuffle } = state;
+  const eligible = (t) => isSelected(allOptsTracks, t);
+  // Keep excluded queue entries in place until their artist is selected again.
+  const queued = queue.findIndex(eligible);
+  if (queued >= 0) {
+    return {
+      queue: queue.filter((_, i) => i !== queued),
+      history: [...history, queue[queued]],
+      hstIdx: history.length,
+    };
+  }
+  for (let i = hstIdx + 1; i < history.length; i++) {
+    if (eligible(history[i])) return { hstIdx: i };
+  }
+  if (!pool.length) return {};
+  const next = shuffle ? pool[Math.floor(Math.random() * pool.length)] : adjacentTrack(state, 1);
+  return { history: [...history, next], hstIdx: history.length };
+}
 
 export const useStore = create((set) => ({
   title: "",
@@ -76,57 +101,32 @@ export const useStore = create((set) => ({
       return { allOptsTracks: allOpts, tracksInQueue: tracksLst };
     }),
 
+  selectArtists: (artists) =>
+    set((state) => {
+      const allOptsTracks = { ...state.allOptsTracks };
+      for (const [artist, albums] of Object.entries(allOptsTracks)) {
+        const checked = artists.has(artist);
+        // Keep individual album choices for artists that remain selected.
+        if (checked !== albums.some((a) => a.checked)) {
+          allOptsTracks[artist] = albums.map((album) => ({ ...album, checked }));
+        }
+      }
+      const selection = { allOptsTracks, tracksInQueue: getAllLinkObjs(allOptsTracks) };
+      if (!selection.tracksInQueue.length) return {};
+      if (isSelected(allOptsTracks, state.history[state.hstIdx])) return selection;
+      const next = advance({ ...state, ...selection });
+      const replacement = (next.history ?? state.history)[next.hstIdx];
+      return { ...selection, ...next, timeToGoTo: 0, pauseOnLoad: state.paused ? replacement.link : null };
+    }),
+
   prevTrack: () =>
     set((state) => {
-      if (state.history.length === 0) return {};
-      if (state.hstIdx === 0) {
-        const hist = state.history;
-        const allOpts = state.allOptsTracks;
-        let artist = hist[state.hstIdx].artist;
-        let typeIdx = hist[state.hstIdx].typeIdx;
-        let linkIdx = hist[state.hstIdx].linkIdx - 1;
-
-        if (linkIdx === -1 || !allOpts[artist][typeIdx].checked) {
-          const allArtists = Object.keys(allOpts);
-          const validOpts = [];
-          let chosenOptFromValidOpts = 0;
-          for (let i = 0; i < allArtists.length; i++) {
-            const artist = allArtists[i];
-            const types = allOpts[artist];
-            for (let j = 0; j < types.length; j++) {
-              if (types[j].checked) {
-                validOpts.push({ typeInd: j, artistInd: i });
-                if (artist === artist && j === typeIdx) {
-                  // if we never get to this, default is 0
-                  chosenOptFromValidOpts = validOpts.length - 1;
-                }
-              }
-            }
-          }
-
-          if (validOpts.length === 0) return {};
-
-          const newOpt =
-            validOpts[loopDecrement(validOpts, chosenOptFromValidOpts)];
-          typeIdx = newOpt.typeInd;
-          const artInd = newOpt.artistInd;
-          artist = allArtists[artInd];
-          linkIdx = allOpts[artist][typeIdx].links.length - 1;
-        }
-        const trackObj = {
-          artist: artist,
-          typeIdx: typeIdx,
-          linkIdx: linkIdx,
-
-          type: allOpts[artist][typeIdx].type,
-          link: allOpts[artist][typeIdx].links[linkIdx],
-        };
-        return {
-          hstIdx: 0,
-          history: [trackObj, ...state.history],
-        };
+      for (let i = state.hstIdx - 1; i >= 0; i--) {
+        if (isSelected(state.allOptsTracks, state.history[i])) return { hstIdx: i };
       }
-      return { hstIdx: state.hstIdx - 1 };
+      const previous = adjacentTrack(state, -1);
+      if (!previous) return {};
+      return { hstIdx: 0, history: [previous, ...state.history] };
     }),
 
   // Explicit "Up Next" list; always wins over auto-play order/shuffle.
@@ -145,88 +145,9 @@ export const useStore = create((set) => ({
     }),
   clearQueue: () => set({ queue: [] }),
 
-  nextTrack: () =>
-    set((state) => {
-      if (state.queue.length > 0) {
-        const [trackObj, ...rest] = state.queue;
-        return {
-          queue: rest,
-          hstIdx: state.history.length,
-          history: [...state.history, trackObj],
-        };
-      }
-      const nextIdx = state.hstIdx + 1;
-      if (nextIdx !== state.history.length) {
-        return { hstIdx: nextIdx }; // if not at end of history
-      }
+  nextTrack: () => set(advance),
 
-      let trackObj = {};
-      const allOpts = state.allOptsTracks;
-      const artists = Object.keys(allOpts).filter((artist) => {
-        return allOpts[artist].some((type) => type.checked);
-      });
-
-      if (artists.length === 0) return {};
-
-      if (state.hstIdx === -1) {
-        const firstArtist = artists[0];
-        const typeIdx = 0;
-        const linkIdx = 0;
-        trackObj = {
-          artist: firstArtist,
-          typeIdx: typeIdx,
-          linkIdx: linkIdx,
-
-          type: allOpts[firstArtist][typeIdx].type,
-          link: allOpts[firstArtist][typeIdx].links[linkIdx],
-        };
-      } else if (state.shuffle) {
-        trackObj = state.tracksInQueue[(Math.random() * state.tracksInQueue.length) | 0]; // don't mutate the pool
-      } else {
-        const hist = state.history;
-        let artist = hist[state.hstIdx].artist;
-        let { typeIdx, linkIdx } = getTypeNLinkIdx(allOpts, hist[state.hstIdx]);
-
-        if (allOpts[artist][typeIdx].checked) {
-          linkIdx = loopIncrement(allOpts[artist][typeIdx].links, linkIdx);
-
-          if (linkIdx === 0) {
-            typeIdx = loopIncrement(allOpts[artist], typeIdx);
-            if (typeIdx === 0) {
-              const artInd = loopIncrement(artists, artists.indexOf(artist));
-              artist = artists[artInd];
-            }
-          }
-        } else {
-          linkIdx = 0;
-          typeIdx = getNextCheckedType(allOpts[artist], typeIdx);
-          if (typeIdx === -1) {
-            // will happend when listening to artist and uncheck that artist
-            const artInd = loopIncrement(
-              artists,
-              artists.indexOf(artist),
-              allOpts,
-            );
-            artist = artists[artInd];
-            typeIdx = 0;
-          }
-        }
-        trackObj = {
-          artist: artist,
-          typeIdx: typeIdx,
-          linkIdx: linkIdx,
-
-          type: allOpts[artist][typeIdx].type,
-          link: allOpts[artist][typeIdx].links[linkIdx],
-        };
-      }
-
-      return {
-        hstIdx: state.history.length,
-        history: [...state.history, trackObj],
-      };
-    }),
-
+  pauseOnLoad: null,
   shuffle: false,
   setShuffle: (value) => set({ shuffle: value }),
 
@@ -240,7 +161,7 @@ export const useStore = create((set) => ({
   setPlayBackSpeed: (value) => set({ playBackSpeed: value }),
 
   paused: true,
-  setPaused: (value) => set({ paused: value }),
+  setPaused: (value) => set({ paused: value, pauseOnLoad: null }),
 
   indexTracks: {},
   setIndexTracks: (value) => set({ indexTracks: value }),

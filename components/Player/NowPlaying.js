@@ -21,6 +21,7 @@ import {
   useClock,
   useSurat,
 } from './lib';
+import ArtistFilter from './ArtistFilter';
 import ArtistArt from './ArtistArt';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
@@ -135,6 +136,7 @@ function Transport({ audioRef }) {
 }
 
 function Extras({ audioRef, link }) {
+  const multipleArtists = useStore((s) => Object.keys(s.allOptsTracks).length > 1);
   const { shuffle, setShuffle, playBackSpeed, setPlayBackSpeed, skipTime, setSkipTime } = useStore();
   const now = () => audioRef.current?.currentTime || 0;
 
@@ -173,11 +175,12 @@ function Extras({ audioRef, link }) {
       <button className={pill} onClick={() => setSkipTime(cycle(SKIPS, skipTime))}>
         Skip {skipTime}s
       </button>
+      {multipleArtists && <ArtistFilter className={pill} />}
       <button className={pill} onClick={copyLink}>
         <MdLink size={20} /> Share
       </button>
-      <a className={`${pill} col-span-2`} href={chetTrackLink(link, now())} onClick={(e) => (e.currentTarget.href = chetTrackLink(link, now()))}>
-        <MdPhoneIphone size={20} /> Open in Chet
+      <a className={`${pill} ${multipleArtists ? '' : 'col-span-2'}`} href={chetTrackLink(link, now())} onClick={(e) => (e.currentTarget.href = chetTrackLink(link, now()))}>
+        <MdPhoneIphone size={20} /> {multipleArtists ? 'Chet' : 'Open in Chet'}
       </a>
     </div>
   );

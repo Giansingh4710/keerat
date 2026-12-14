@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { MdArrowDownward, MdArrowUpward, MdClose, MdOpenInNew } from 'react-icons/md';
-import { useStore } from '@/utils/store.js';
+import { isSelected, useStore } from '@/utils/store.js';
 import { chetShabadLink, currentMarkerIdx, formatClock, trackTitle, useClock, useSurat } from './lib';
 
 export default function SidePanel({ audioRef }) {
@@ -61,7 +61,7 @@ function Row({ children, onClick, active }) {
 }
 
 function Queue() {
-  const { queue, removeFromQueue, moveInQueue, clearQueue, shuffle, tracksInQueue } = useStore();
+  const { allOptsTracks, queue, removeFromQueue, moveInQueue, clearQueue, shuffle, tracksInQueue } = useStore();
   const iconBtn = 'grid place-items-center w-11 h-11 rounded-full text-white/60 hover:bg-white/10 hover:text-white disabled:opacity-20';
   return (
     <div>
@@ -83,7 +83,7 @@ function Queue() {
                 <span className="w-6 text-white/40 tabular-nums text-sm">{i + 1}</span>
                 <div className="flex-1 min-w-0">
                   <p className="truncate text-white">{trackTitle(t.link)}</p>
-                  <p className="truncate text-sm text-white/50">{t.artist}</p>
+                  <p className="truncate text-sm text-white/50">{t.artist}{!isSelected(allOptsTracks, t) && ' · Skipped by filter'}</p>
                 </div>
                 <button className={iconBtn} disabled={i === 0} onClick={() => moveInQueue(i, -1)} aria-label="Move up">
                   <MdArrowUpward size={20} />
