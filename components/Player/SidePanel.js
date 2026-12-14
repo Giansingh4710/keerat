@@ -157,6 +157,13 @@ function Shabads({ link, audioRef }) {
           )}
         </li>
       ))}
+      <li className="px-5 py-4 text-sm text-white/40">
+        Shabad timestamps from{' '}
+        <a href="https://surat.dev" target="_blank" rel="noreferrer" className="underline hover:text-white/70">
+          Surat
+        </a>{' '}
+        (CC BY-NC-SA).
+      </li>
     </ol>
   );
 }
